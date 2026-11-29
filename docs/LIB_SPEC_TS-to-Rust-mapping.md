@@ -1,7 +1,7 @@
 # TS functype → Rust mapping
 
 Status: revised 2026-11-27. IO decided: `async fn`, with the helpers in `functype-io`. Errors and the remaining modules mapped. Tested on real code by `parity/`: a TS app and its Rust translation must give the same results on every fixture.
-Compared: TS `functype` 2.2.2 (release commit `14c12d44`; line references are to that commit) against `functype-rs` 0.1.1 (`main`).
+Compared: TS `functype` 2.3.0 (release commit `26c9d048`; line references are to that commit) against `functype-rs` 0.1.1 (`main`). Every cited line is unchanged from 2.2.2 (`14c12d44`).
 
 ## Goal
 
@@ -35,7 +35,7 @@ stable by then (`inspect`/`inspect_err` 1.76, `LazyLock` 1.80), and indexmap 2.1
 
 ## Type map
 
-| TS functype 2.2.2 | Rust | Notes |
+| TS functype 2.3.0 | Rust | Notes |
 |---|---|---|
 | `Option<T>` | `std::option::Option<T>` | std |
 | `Option(nullable)` | the value is already `Option<T>` in Rust | std |
