@@ -1,10 +1,7 @@
-import type { HttpError } from "functype"
-import { Decoder, type Http, IO, Match, type Option, RepeatExhausted, type Wire } from "functype"
+import type { HttpError, HttpMethods } from "functype"
+import { Decoder, IO, Match, type Option, RepeatExhausted, type Wire } from "functype"
 
 import type { Endpoint } from "./config.js"
-
-// TODO(functype): `Http.client` returns `HttpMethods`, which functype doesn't export.
-type HttpClient = ReturnType<typeof Http.client>
 
 type Health = { readonly status: string; readonly ready: Option<boolean> }
 
@@ -34,7 +31,10 @@ const isRetryable = (e: HttpError): boolean =>
   e._tag === "NetworkError" || (e._tag === "HttpStatusError" && e.status >= 500)
 
 const gradeOf = (h: Health): Grade =>
-  Match(h.status).caseValue<Grade>("ok", "healthy").caseValue<Grade>("degraded", "degraded").default<Grade>("unknown")
+  Match(h.status)
+    .caseValue("ok", "healthy" as const)
+    .caseValue("degraded", "degraded" as const)
+    .default("unknown" as const)
 
 const okRow = (name: string, hit: Hit): Row => ({
   name,
@@ -65,7 +65,7 @@ const errorRow = (name: string, err: CheckError): Row => {
  * endpoint is `absent`, not `down`, when the failure it ends with is a 404: with mirrors, that is
  * the last mirror's error (`firstSuccessOf` returns the last failure).
  */
-export const check = (http: HttpClient, e: Endpoint): IO<never, never, Row> => {
+export const check = (http: HttpMethods, e: Endpoint): IO<never, never, Row> => {
   const attempt = (path: string): IO<never, HttpError, Hit> =>
     http
       .get(path, { decode: health })

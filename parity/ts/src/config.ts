@@ -65,17 +65,11 @@ const config: Decoder<Config> = Decoder.object({
   deadlineMs: Decoder.option(timerMs),
 })
 
-/** Renders a decoder path as `endpoints[1].name`, the format `DecoderError.format` uses. */
-const formatPath = (path: ReadonlyArray<string>): string =>
-  path.length === 0
-    ? "(root)"
-    : path.reduce((acc, seg) => (seg.startsWith("[") || acc === "" ? `${acc}${seg}` : `${acc}.${seg}`), "")
-
 /** Every invalid field's path, sorted, or the decoded config. */
 export const decodeConfig = (raw: unknown): Either<readonly string[], Config> =>
   config(raw).mapLeft((e) =>
     DecoderError.flatten(e)
       .toArray()
-      .map((leaf) => formatPath(leaf.path))
+      .map((leaf) => DecoderError.formatPath(leaf.path))
       .sort(),
   )
