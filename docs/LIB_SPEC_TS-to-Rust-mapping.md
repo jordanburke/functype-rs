@@ -1,7 +1,7 @@
 # TS functype → Rust mapping
 
-Status: revised 2026-11-27. IO decided: `async fn`, with the helpers in `functype-io`. Errors and the remaining modules mapped. Tested on real code by `parity/`: a TS app and its Rust translation must give the same results on every fixture.
-Compared: TS `functype` 2.3.0 (release commit `26c9d048`; line references are to that commit) against `functype-rs` 0.1.1 (`main`). Every cited line is unchanged from 2.2.2 (`14c12d44`).
+Status: revised 2026-11-30. IO decided: `async fn`, with the helpers in `functype-io`. Errors and the remaining modules mapped. Tested on real code by `parity/`: a TS app and its Rust translation must give the same results on every fixture.
+Compared: TS `functype` 2.5.0 (release commit `8f2e9585`; line references are to that commit) against `functype-rs` 0.1.1 (`main`). 2.5.0 changed how TS treats a defect, which brings it in line with Rust; see Traps.
 
 ## Goal
 
@@ -35,7 +35,7 @@ stable by then (`inspect`/`inspect_err` 1.76, `LazyLock` 1.80), and indexmap 2.1
 
 ## Type map
 
-| TS functype 2.3.0 | Rust | Notes |
+| TS functype 2.5.0 | Rust | Notes |
 |---|---|---|
 | `Option<T>` | `std::option::Option<T>` | std |
 | `Option(nullable)` | the value is already `Option<T>` in Rust | std |
@@ -48,7 +48,7 @@ stable by then (`inspect`/`inspect_err` 1.76, `LazyLock` 1.80), and indexmap 2.1
 | `DoAsync` | `async` block + `?` | same caveat as `Do` |
 | `List<T>` | `Vec<T>` | TS `List` copies its array on every change (`list/List.ts:270-304`). See List methods |
 | `LazyList<T>` | `impl Iterator<Item = T>` | std |
-| `Map<K, V>` / `Set<T>` | `indexmap::IndexMap` / `IndexSet` | TS `Map` wraps the ES Map (`map/Map.ts:248-249`), which iterates in insertion order. `HashMap` (arbitrary) and `BTreeMap` (sorted) change iteration order. Use them only where order is not observed. Remove with **`shift_remove`**: `IndexMap::remove` is deprecated because it reorders the map (indexmap 2.x) |
+| `Map<K, V>` / `Set<T>` | `indexmap::IndexMap` / `IndexSet` | TS `Map` wraps the ES Map (`map/Map.ts:251-252`), which iterates in insertion order. `HashMap` (arbitrary) and `BTreeMap` (sorted) change iteration order. Use them only where order is not observed. Remove with **`shift_remove`**: `IndexMap::remove` is deprecated because it reorders the map (indexmap 2.x) |
 | `Stack<T>` | `Vec<T>` (`push`/`pop`/`last`) | TS `Stack` is immutable; apply the `List` clone rule |
 | `Lazy<T>` | `LazyLock<Result<T, E>>` / `OnceLock` | TS `Lazy` memoizes a thrown error (`lazy/Lazy.ts:219-246`); a panicking `LazyLock` poisons and re-panics instead. Make the error a value |
 | `Ref<A>` | `Cell`/`RefCell` (one thread), `Arc<Mutex<A>>` or atomics (shared) | std |
@@ -84,7 +84,7 @@ stable by then (`inspect`/`inspect_err` 1.76, `LazyLock` 1.80), and indexmap 2.1
 | `swap` | no std method; `functype_core::ResultExt::swap` | |
 | `bimap(fl, fr)` | `.map_err(fl).map(fr)` | functype-rs has no `Result` `bimap`; `functype_core::Either::bimap` keeps the TS order `(on_left, on_right)` |
 | `filterOrElse(p, e)` | `and_then(\|v\| if p(&v) { Ok(v) } else { Err(e(v)) })` | |
-| `recover(f)` (Try) | `or_else(\|e\| Ok(f(e)))`, or `or_else(f)` when `f` can fail | TS `recover` returns `Try<T \| U>` (`try/Try.ts:118`) and runs `f` inside `Try` (337-339), so a throwing `f` becomes `Failure`. Not `unwrap_or_else` |
+| `recover(f)` (Try) | `or_else(\|e\| Ok(f(e)))`, or `or_else(f)` when `f` can fail | TS `recover` returns `Try<T \| U>` (`try/Try.ts:121`) and runs `f` inside `Try` (340-342), so a throwing `f` becomes `Failure`. Not `unwrap_or_else` |
 | `recoverWith(f)` (Try) | `or_else(f)` | |
 | `traverse` / `sequence` | `iter.map(f).collect::<Result<Vec<_>, _>>()` | |
 | `flatMapAsync` / `mapAsync` / `foldAsync` | inside an `async` block: `match` or `?` on the awaited value | |
@@ -131,16 +131,20 @@ Each of these compiles and changes meaning, except the last, which is a rule to 
   Translate it to `.map_err(fl).map(fr)`, which names each side. (functype-rs used to have a
   `ResultExt::bimap(on_ok, on_err)` that compiled with same-typed sides and swapped them; it is
   removed.)
-- **TS IO recovery also catches defects; Rust `match Err` doesn't.** In TS the error channel
-  holds `Die` as well as `Failure` (`io/IO.ts:1137-1141`), and `Recover`, `RecoverWith` and
-  `MapError` branch on it (`io/IO.ts:1617-1636`). So a throw inside `IO.sync` is recovered or
-  retried by `recover`, `recoverWith`, `catchAll`, `mapError`, `retry*` and `firstSuccessOf`.
-  (`timeoutTo` no longer does, as of 2.2.2.) In Rust a panic passes straight through `match fut.await { Err(e) => … }`.
-  **Rule: anything the TS code expects to recover from must return `Err` in Rust.** A throwing
-  TS step becomes a `Result`-returning Rust step. The functype-rs helpers do not catch panics;
-  only `run_exit` reports one, as `Die`.
+- **A TS defect is a Rust panic, and neither is caught by error handling.** As of 2.5.0, the TS
+  typed error operators see only a `Failure` (`io/IO.ts:1183-1194`): `mapError`, `recover`,
+  `recoverWith`, `fold`, and `catchTag`, `catchAll`, `tapError`, `retry*` and `firstSuccessOf`
+  on top of them. A `Die` passes them unchanged (`io/IO.ts:1682-1708`), as a panic passes
+  through `match fut.await { Err(e) => … }`. `catchDefect` is the TS opt-in (`io/IO.ts:479-494`);
+  see the IO mapping. Which throws are defects: a throw in an `IO.sync` thunk, a `map` or
+  `flatMap` callback, or an `IO.gen` body, and `IO.die`. A throw in `IO(f)`, `IO.async`,
+  `IO.tryPromise` or `IO.tryCatch` is a typed failure, so it becomes `Err` in Rust.
+  **Before 2.5.0** the operators above also caught a defect, so TS code written then may rely on
+  `recover` or `retry` catching a throw from `IO.sync`. Such a step must return `Err` in Rust
+  (in TS 2.5.0, move it to `IO(f)` or `IO.tryCatch`). The functype-rs helpers do not catch
+  panics; only `run_exit` reports one, as `Die`.
 - **`Try.map` and `Try.recover` catch errors; `Result::map` and `or_else` don't.** TS `Try.map` runs `f` inside `Try`
-  (`try/Try.ts:197`), so a throw becomes `Failure`; `Try.recover` does the same (`try/Try.ts:337-339`).
+  (`try/Try.ts:200`), so a throw becomes `Failure`; `Try.recover` does the same (`try/Try.ts:340-342`).
   A Rust `f` that can fail must return `Result` and go through `and_then` (for `map`) or
   `or_else` (for `recover`); a panic in `map` is not caught.
 - **`Try` is not panic capture.** Translating every TS `Try` to `functype_core::Try` wraps
@@ -161,21 +165,21 @@ and `async fn` is what a Rust reader or an LLM writes by default.
 
 ### What TS `IO<R, E, A>` has
 
-- Typed error `E` that widens as you chain: `flatMap` gives `E | E2` (`io/IO.ts:367`),
-  `timeout` adds `TimeoutError` (730), `catchTag` gives `Exclude<E, {_tag: K}> | E2` (442-445).
-  `recover`/`timeoutTo` widen the value to `A | B` (415, 741).
+- Typed error `E` that widens as you chain: `flatMap` gives `E | E2` (`io/IO.ts:388`),
+  `timeout` adds `TimeoutError` (781), `catchTag` gives `Exclude<E, {_tag: K}> | E2` (469-472).
+  `recover`/`timeoutTo` widen the value to `A | B` (436, 792).
 - `run()` returns `Promise<Either<E, A>>` and **throws** on `Die` and `Interrupted`
-  (`io/IO.ts:1181-1185`); `runExit()` returns `Promise<Exit<E, A>>`; `runSync`, `runOrThrow`,
+  (`io/IO.ts:1235-1239`); `runExit()` returns `Promise<Exit<E, A>>`; `runSync`, `runOrThrow`,
   `runSyncOrThrow` exist.
 - Constructors: `sync`, `succeed`, `fail`, `die`, `async`, `tryPromise`, `tryCatch`, `all`,
   `forEach`, `race`, `firstSuccessOf`, `sleep`.
-- Do-notation: `IO.gen` (generator, `io/IO.ts:2728`) and the `IO.Do` builder (`io/IO.ts:2752`).
+- Do-notation: `IO.gen` (generator, `io/IO.ts:2806`) and the `IO.Do` builder (`io/IO.ts:2830`).
 - Policies: `retry`, `retryWithDelay`, `retryWhile`, `retryWithBackoff`, `repeatUntil`,
   `repeatWhile`, `timeout`, `timeoutTo`, `delay`, `interruptOn(signal)`.
 - Resources: `bracket`, `bracketExit`, `acquireRelease`.
 - Services: `provideService`, `provideContext`, `provideLayer`.
 - An `IO` value can run more than once: `retry` is `this.recoverWith(() => this.retry(n - 1))`
-  (`io/IO.ts:924-927`).
+  (`io/IO.ts:979-982`).
 
 ### The mapping
 
@@ -188,24 +192,26 @@ and `async fn` is what a Rust reader or an LLM writes by default.
 | `mapError(h)` | `.await.map_err(h)` |
 | `recover(v)` / `recoverWith(f)` / `catchAll(f)` | `match fut.await { Ok(a) => a, Err(e) => … }` |
 | `catchTag(tag, f)` | `match` on the error-enum variant; manual rewrite, see Errors |
+| `catchDefect(f)` (handles a `Die` only; a `Failure` passes) | Usually at the source: make the throwing step return `Err`, as TS `IO.sync(() => JSON.parse(raw)).catchDefect(…)` becomes `serde_json::from_str(raw).map_err(…)`. To catch the panic itself, `match run_exit(fut, std::future::pending()).await` and handle `Exit::Die(d)`, or use `futures::FutureExt::catch_unwind` on `AssertUnwindSafe(fut)`. Neither works under `panic = "abort"` |
 | `tap(f)` / `tapError(f)` | `.await.inspect(f)` / `.inspect_err(f)` (std 1.76) |
 | `IO.succeed(a)` / `IO.fail(e)` | `Ok(a)` / `Err(e.into())` (`.into()` widens into the module error enum) |
-| `IO.sync(f)` / `IO.tryCatch(f, onErr)` | a sync call / `f().map_err(onErr)` |
+| `IO.sync(f)` / `IO.tryCatch(f, onErr)` | a sync call / `f().map_err(onErr)`. A throw in `IO.sync` is a defect, so a panic in Rust; `IO.tryCatch`'s is a typed failure |
+| `IO(f)` (throws and rejections become typed failures with `E = unknown`) | a call returning `Result`, with a concrete error type in place of `unknown` |
 | `IO.async(f)` / `IO.tryPromise` | `.await` the future |
-| `IO.all` (default: all at once, `io/IO.ts:2439`) | `tokio::try_join!` / `futures::future::try_join_all`; when each effect can't fail (TS `.fold(…)` first), `futures::future::join_all` |
-| `IO.forEach` (default: one at a time, `io/IO.ts:2672`) | `for x in items { out.push(f(x).await?) }` |
-| `all` / `forEach` with `{ concurrency: n }` | `stream::iter(items).map(f).buffered(n).try_collect().await`. Same result type, but which error comes back can differ: `try_collect` returns the lowest-index error once earlier items finish, while TS fails on the first failure in time and aborts the rest (`io/IO.ts:2031-2045`) |
-| `IO.race(effects)` (first to settle, success or failure; takes an array, `io/IO.ts:2650`) | `tokio::select!` for a fixed set; `futures::future::select_all` for a dynamic list |
-| `IO.firstSuccessOf` (runs in sequence; first success, else last failure, `io/IO.ts:2470-2475`) | functype-rs `first_success_of(nev![…])`. It takes a `NonEmptyVec`, so an empty list fails to compile; TS dies at run time. All factories share one type: map one closure over the inputs, or box different effects as `Box<dyn FnOnce() -> BoxIO<'static, A, E> + Send>` (mixing unboxed closures fails with E0308) |
+| `IO.all` (default: all at once, `io/IO.ts:2517`) | `tokio::try_join!` / `futures::future::try_join_all`; when each effect can't fail (TS `.fold(…)` first), `futures::future::join_all` |
+| `IO.forEach` (default: one at a time, `io/IO.ts:2750`) | `for x in items { out.push(f(x).await?) }` |
+| `all` / `forEach` with `{ concurrency: n }` | `stream::iter(items).map(f).buffered(n).try_collect().await`. Same result type, but which error comes back can differ: `try_collect` returns the lowest-index error once earlier items finish, while TS fails on the first failure in time and aborts the rest (`io/IO.ts:2109-2123`) |
+| `IO.race(effects)` (first to settle, success or failure; takes an array, `io/IO.ts:2728`) | `tokio::select!` for a fixed set; `futures::future::select_all` for a dynamic list |
+| `IO.firstSuccessOf` (runs in sequence; first success, else last failure, `io/IO.ts:2548-2553`) | functype-rs `first_success_of(nev![…])`. It takes a `NonEmptyVec`, so an empty list fails to compile; TS dies at run time. All factories share one type: map one closure over the inputs, or box different effects as `Box<dyn FnOnce() -> BoxIO<'static, A, E> + Send>` (mixing unboxed closures fails with E0308) |
 | `IO.sleep(ms)` / `delay(ms)` | `tokio::time::sleep` |
 | `timeout(ms)` | `tokio::time::timeout(d, fut).await` → `Result<Result<A, E>, Elapsed>`; map `Elapsed` into the error enum |
-| `timeoutTo(ms, b)` | `timeout(d, fut).await.unwrap_or(Ok(b))`. As of 2.2.2, TS returns `b` only when its own deadline passes (`io/IO.ts:1976-2005`); the effect's failures, defects and interruption pass through, and a cancelled run is `Interrupted`, not `b`. Before 2.2.2 it also replaced every failure; code that relied on that adds `.recover(b)` in TS, and in Rust keeps the old form, `match timeout(d, fut).await { Ok(Ok(a)) => a, _ => b }` (which still lets a panic through, where TS `recover` catches a defect) |
-| `retry(n)` (no delay, `io/IO.ts:924-927`) | functype-rs `retry(n, \|\| get_user(id))` |
+| `timeoutTo(ms, b)` | `timeout(d, fut).await.unwrap_or(Ok(b))`. As of 2.2.2, TS returns `b` only when its own deadline passes (`io/IO.ts:2054-2083`); the effect's failures, defects and interruption pass through, and a cancelled run is `Interrupted`, not `b`. Before 2.2.2 it also replaced every failure; code that relied on that adds `.recover(b)` in TS, and in Rust keeps the old form, `match timeout(d, fut).await { Ok(Ok(a)) => a, _ => b }` |
+| `retry(n)` (no delay, `io/IO.ts:979-982`) | functype-rs `retry(n, \|\| get_user(id))` |
 | `retryWithDelay(n, ms)` | functype-rs `retry_with_delay(n, d, factory)`, or `backon` `ConstantBuilder::default().with_delay(d).with_max_times(n)` |
-| `retryWithBackoff(opts)` | functype-rs `retry_with_backoff(Backoff::new(n, base), factory)`; `maxMs`/`factor`/`jitter` → `.with_max(d)`/`.with_factor(f)`/`.with_jitter(b)`; with `while` → `retry_with_backoff_while(policy, retry_if, factory)`. `Backoff::new` sets the TS defaults (jitter on at 50–100% of the delay, 30 s cap, `io/IO.ts:947-949`). `backon` `ExponentialBuilder` works only with every setting explicit (`with_max_times`, `with_min_delay`, `with_max_delay`, `with_jitter`): its defaults (no jitter, factor 2, 1 s min, 60 s max, 3 tries) differ from TS, and its jitter formula differs too |
+| `retryWithBackoff(opts)` | functype-rs `retry_with_backoff(Backoff::new(n, base), factory)`; `maxMs`/`factor`/`jitter` → `.with_max(d)`/`.with_factor(f)`/`.with_jitter(b)`; with `while` → `retry_with_backoff_while(policy, retry_if, factory)`. `Backoff::new` sets the TS defaults (jitter on at 50–100% of the delay, 30 s cap, `io/IO.ts:1002-1004`). `backon` `ExponentialBuilder` works only with every setting explicit (`with_max_times`, `with_min_delay`, `with_max_delay`, `with_jitter`): its defaults (no jitter, factor 2, 1 s min, 60 s max, 3 tries) differ from TS, and its jitter formula differs too |
 | `retryWhile({ n, while, delayMs })` (predicate gets `(error, attempt)`, attempt 1-indexed) | functype-rs `retry_while(n, delay, retry_if, factory)`, with `delay: Option<Duration>` and `retry_if: FnMut(&E, usize) -> bool` |
-| `repeatUntil(done, { max })` / `repeatWhile` | functype-rs `repeat_until(max, delay, done, factory)` / `repeat_while(max, delay, keep_going, factory)`, returning `Result<A, RepeatError<E, A>>`: `RepeatError::Failure(e)` for the first `Err`, `RepeatError::Exhausted(RepeatExhausted { max, last_value })` after `max` runs. TS `E \| RepeatExhausted<A>` becomes that enum; widen it into a module error enum with `From` (`io/IO.ts:965-977`). **Not a bare `loop`**: it compiles and can spin forever |
-| `interruptOn(signal)` | `tokio_util::sync::CancellationToken` + `select!`, mapping cancellation to an `Interrupted` variant of the error enum (TS puts `InterruptedError` in `E`, `io/IO.ts:776`) |
+| `repeatUntil(done, { max })` / `repeatWhile` | functype-rs `repeat_until(max, delay, done, factory)` / `repeat_while(max, delay, keep_going, factory)`, returning `Result<A, RepeatError<E, A>>`: `RepeatError::Failure(e)` for the first `Err`, `RepeatError::Exhausted(RepeatExhausted { max, last_value })` after `max` runs. TS `E \| RepeatExhausted<A>` becomes that enum; widen it into a module error enum with `From` (`io/IO.ts:1020-1032`). **Not a bare `loop`**: it compiles and can spin forever |
+| `interruptOn(signal)` | `tokio_util::sync::CancellationToken` + `select!`, mapping cancellation to an `Interrupted` variant of the error enum (TS puts `InterruptedError` in `E`, `io/IO.ts:827`) |
 | `bracket` / `acquireRelease` | a `Drop` guard for sync release; see Limits |
 | `run()` | `.await` |
 | `runExit({ signal })` | functype-rs `run_exit(fut, token.cancelled()).await` → `Exit<E, A>`. The second argument is any cancellation future; `runExit()` with no signal → `std::future::pending()` |
@@ -221,7 +227,7 @@ Only the gaps:
 - **`Exit<E, A>`** with `Success`/`Failure`/`Die`/`Interrupted`, and
   **`run_exit(fut, cancelled)`**, which runs a future, catches a panic as `Die`, and reports
   `Interrupted` when `cancelled` finishes first, as TS `runExit({ signal })` does
-  (`io/IO.ts:1041-1048`). `cancelled` is any future, such as `token.cancelled()` from
+  (`io/IO.ts:1098-1105`). `cancelled` is any future, such as `token.cancelled()` from
   `tokio_util::sync::CancellationToken`, so functype-rs doesn't depend on `tokio-util`. A dropped
   future reports nothing, so the argument is required. As in TS, an already-done cancel stops
   the effect before it starts. After that, Rust sees the cancel only between polls: a failure
@@ -268,8 +274,8 @@ Rejected:
   `E | E2` becomes a module enum with `From` impls, and `?` widens. An enum can't lose a variant,
   so `catchTag` can't narrow the type. **`catchTag` is a manual rewrite**: a `match` on the
   variant that handles one case and re-raises the rest into the same enum.
-- **`.await` reports defects as panics.** TS `run()` throws on `Die`/`Interrupted` (and TS
-  recovery catches `Die` first; see Traps). In Rust a
+- **`.await` reports defects as panics.** TS `run()` throws on `Die`/`Interrupted`, and as of 2.5.0 no
+  typed error operator catches a `Die` first (see Traps). In Rust a
   panic propagates through `.await` on its own within one task; across `tokio::spawn` it arrives
   as a `JoinError`. A dropped future simply stops. Use
   `run_exit` where the TS code inspected `Exit`.
@@ -297,7 +303,7 @@ The mapping:
 - Services travel in **one deps struct** per module, passed by reference (`&Deps`). Pick this one
   shape rather than mixing arguments and trait bounds.
 - `Layer<RIn, E, ROut>` → `async fn build(deps: &RIn) -> Result<ROut, E>`, because
-  `provideLayer` awaits the build and carries its error (`io/IO.ts:618,1010-1020`).
+  `provideLayer` awaits the build and carries its error (`io/IO.ts:662,1065-1075`).
 - `provideService` / `provideContext` / `provideLayer` → build the deps struct, then call the fn
   with it.
 
@@ -323,7 +329,8 @@ effects chain. Rust has no union types. The convention:
   in the type.
 - **`catchTag` is a manual rewrite**: a `match` that handles one variant and passes the rest
   through. The result type is still the whole enum.
-- **Throws that TS recovers become `Err`**, never panics (see Traps).
+- **A TS typed failure becomes `Err`, and a TS defect becomes a panic** (see Traps). A throw
+  that TS code before 2.5.0 recovered from becomes `Err`.
 
 Worked example. TS:
 
@@ -402,10 +409,10 @@ both.
 | `Cond.lazy<T>()` | `if` / `else if` / `else` | Both lazy |
 | `Cond.match(value)({ a: …, b: … })` | `match` over an enum | `conditional/Cond.ts:147` |
 | `Cond…orThrow()` | `else { panic!("…") }`, or return `Err` if TS caught it | TS throws `Error("Conditional expression has no matching condition")` |
-| `Match(v).case(p, r)…default(d)` | `match v { x if p(&x) => r, _ => d }` | First match wins in both. TS evaluates every non-function `r` eagerly (`conditional/Match.ts:180,218,232`) |
+| `Match(v).case(p, r)…default(d)` | `match v { x if p(&x) => r, _ => d }` | First match wins in both. TS evaluates every non-function `r` eagerly (`conditional/Match.ts:188,226,240`) |
 | `Match(v).caseValue(x, r)` / `caseValues([x, y], r)` | `x => r` / `x \| y => r` match arms | |
 | `Match(v).when(guard, r)` | a guard arm: `x if guard(&x) => r` | |
-| `Match(v)…exhaustive()` | a `match` with no `_` arm, over an enum | TS checks at run time and throws (`conditional/Match.ts:275-282`); Rust checks at compile time |
+| `Match(v)…exhaustive()` | a `match` with no `_` arm, over an enum | TS checks at run time and throws (`conditional/Match.ts:283-290`); Rust checks at compile time |
 | `Match(v)…orThrow(msg)` | `_ => panic!("{msg}")`, or `Err` if TS caught it | `unreachable!(msg)` with a non-literal `msg` fails to compile |
 | `Match(v)…toOption()` | a `match` that returns `Option` | |
 | `Match.exhaustive<Status, R>({ pending: …, … })(s)` | `enum Status` + `match s { Status::Pending => …, … }` | A TS string-literal union becomes an enum |
@@ -548,8 +555,8 @@ the first check passes, as in TS. `parity/rust/src/config.rs` is the full versio
 
 TS functype types serialize with an `"@functype"` marker and a `_tag`, for example
 `{ "@functype": "Option", "_tag": "Some", "value": … }` (`option/Option.ts:195`) and the same for
-`Either` (`either/Either.ts:139`). The fields differ by type: a `Try` failure carries `error`, not
-`value` (`try/Try.ts:142`). Plain serde does not produce this shape: `Option<T>` serializes as the
+`Either` (`either/Either.ts:142`). The fields differ by type: a `Try` failure carries `error`, not
+`value` (`try/Try.ts:145`). Plain serde does not produce this shape: `Option<T>` serializes as the
 value or `null`, and `Result` as `{"Ok": …}`. Code that exchanges functype JSON with a TS service
 needs a serde adapter. functype-rs does not ship one yet; until it does, translate such payloads
 with explicit wire structs.

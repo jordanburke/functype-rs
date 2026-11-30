@@ -125,17 +125,21 @@ repo's crates, or noted for the library it belongs to.
 
 ### TS functype
 
-Filed upstream, and all but the last fixed in functype 2.3.0. The app now uses each fix.
+Filed upstream, and fixed in functype 2.3.0 and 2.4.0. The app (now on 2.5.0) uses each fix.
 
 - **Fixed in 2.3.0:** `Http.client` returned a type, `HttpMethods`, that functype didn't export,
   so the app named it with `ReturnType<typeof Http.client>`. The app now imports `HttpMethods`. ([functype#644](https://github.com/jordanburke/functype/issues/644))
 - **Fixed in 2.3.0 (eslint-config-functype 2.203.0):** `recommended` set rules only, with no
   parser, plugins or `files`, so its README setup linted no `.ts` files on ESLint 10. The app's
-  config is now that two-line README setup, and enables the same 41 rules as the hand-built one. ([functype#645](https://github.com/jordanburke/functype/issues/645))
+  config is now the README setup plus the plugin's preset, and enables the same 41 rules as the hand-built one. ([functype#645](https://github.com/jordanburke/functype/issues/645))
 - **Fixed in 2.3.0:** `DecoderError`'s path formatter wasn't exported, so `config.ts` repeated it.
   The app now calls `DecoderError.formatPath`. ([functype#646](https://github.com/jordanburke/functype/issues/646))
-- **Open, as an enhancement:** `Match(…).caseValue("ok", "healthy")` infers `string` for the
-  result, so matching into a string-literal union needs `"healthy" as const` on each result, or a
-  type argument on each call. 2.3.0 documents `as const` as the idiom, and the app uses it.
-  Inferring the literal without it would change existing callers' types, so it waits for a major
-  release. ([functype#647](https://github.com/jordanburke/functype/issues/647))
+- **Fixed in 2.4.0:** `Match(…).caseValue("ok", "healthy")` inferred `string` for the result,
+  so matching into a string-literal union needed `"healthy" as const` on each result. Match now
+  keeps a literal result's type, so the app drops `as const`, and a misspelled grade fails to
+  compile. ([functype#647](https://github.com/jordanburke/functype/issues/647))
+
+2.5.0 also changed the typed error operators (`recover`, `mapError`, `catchTag`, `retry*` and the
+rest) to pass a defect unchanged, as Rust does with a panic
+([functype#659](https://github.com/jordanburke/functype/issues/659)). No fixture changed: the app
+never throws from `IO.sync`, and every failure it retries or catches is a typed one from `Http`.

@@ -13,9 +13,10 @@
 //! argument, because a Rust future runs only once.
 //!
 //! The retry and repeat helpers act on `Err` only. A panic is not retried; it unwinds through
-//! them as it would through `.await`. TS recovers defects too, so a TS step that throws and is
-//! expected to be recovered or retried must return `Err` in Rust. Only [`run_exit`] catches a
-//! panic, and reports it as [`Exit::Die`].
+//! them as it would through `.await`. TS functype 2.5.0 and later does the same: its typed error
+//! operators see only a `Failure`, and a `Die` passes them. TS code written before 2.5.0 may rely
+//! on `recover` or `retry` catching a throw from `IO.sync`; such a step must return `Err` in Rust.
+//! Only [`run_exit`] catches a panic, and reports it as [`Exit::Die`], where TS has `catchDefect`.
 //!
 //! Delays use `tokio::time::sleep`, so they need a Tokio runtime with time enabled.
 //!

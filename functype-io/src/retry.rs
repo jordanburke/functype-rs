@@ -4,8 +4,9 @@
 //! future for each attempt. The factory is always the last argument.
 //!
 //! These helpers retry on `Err` only. A panic is not retried; it unwinds through them as it
-//! would through `.await`. TS recovers defects too, so a TS step that throws and is expected
-//! to be retried must return `Err` in Rust.
+//! would through `.await`. TS functype 2.5.0 and later does the same: `retry` sees only a
+//! `Failure`, and a `Die` passes it. TS code written before 2.5.0 may rely on `retry` re-running
+//! a throw from `IO.sync`; such a step must return `Err` in Rust.
 //!
 //! Delays use `tokio::time::sleep`, so they need a Tokio runtime with time enabled.
 

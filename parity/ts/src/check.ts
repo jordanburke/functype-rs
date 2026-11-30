@@ -31,10 +31,7 @@ const isRetryable = (e: HttpError): boolean =>
   e._tag === "NetworkError" || (e._tag === "HttpStatusError" && e.status >= 500)
 
 const gradeOf = (h: Health): Grade =>
-  Match(h.status)
-    .caseValue("ok", "healthy" as const)
-    .caseValue("degraded", "degraded" as const)
-    .default("unknown" as const)
+  Match(h.status).caseValue("ok", "healthy").caseValue("degraded", "degraded").default("unknown")
 
 const okRow = (name: string, hit: Hit): Row => ({
   name,
