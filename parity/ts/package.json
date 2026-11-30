@@ -16,15 +16,15 @@
     "validate": "pnpm format:check && pnpm lint && pnpm build"
   },
   "dependencies": {
-    "functype": "2.3.0"
+    "functype": "2.5.0"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
     "eslint": "10.16.0",
-    "eslint-config-functype": "2.203.0",
-    "eslint-plugin-functype": "2.203.0",
+    "eslint-config-functype": "2.205.0",
+    "eslint-plugin-functype": "2.205.0",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "prettier": "3.10.1",

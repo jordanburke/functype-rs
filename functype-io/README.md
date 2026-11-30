@@ -38,7 +38,7 @@ match run_exit(get_user(id), token.cancelled()).await {
 
 ## Panics are not errors
 
-The retry and repeat helpers act on `Err` only, and a panic unwinds through them as it would through `.await`. TS recovers defects too, so a TS step that throws and is expected to be retried must return `Err` in Rust. Only `run_exit` catches a panic, and it cannot under `panic = "abort"`.
+The retry and repeat helpers act on `Err` only, and a panic unwinds through them as it would through `.await`. TS functype 2.5.0 and later does the same: its typed error operators see only a `Failure`, and a `Die` passes them. TS code written before 2.5.0 may rely on `recover` or `retry` catching a throw from `IO.sync`; such a step must return `Err` in Rust. Only `run_exit` catches a panic, and it cannot under `panic = "abort"`.
 
 Delays use `tokio::time::sleep`, so they need a Tokio runtime with time enabled.
 

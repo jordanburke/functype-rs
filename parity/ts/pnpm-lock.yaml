@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       functype:
-        specifier: 2.3.0
-        version: 2.3.0
+        specifier: 2.5.0
+        version: 2.5.0
     devDependencies:
       '@types/node':
         specifier: 24.19.4
@@ -25,11 +25,11 @@ importers:
         specifier: 10.16.0
         version: 10.16.0
       eslint-config-functype:
-        specifier: 2.203.0
-        version: 2.203.0(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint-plugin-prettier@5.5.7(eslint@10.16.0)(prettier@3.10.1))(eslint-plugin-simple-import-sort@14.0.0(eslint@10.16.0))(eslint@10.16.0)(prettier@3.10.1)
+        specifier: 2.205.0
+        version: 2.205.0(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint-plugin-prettier@5.5.7(eslint@10.16.0)(prettier@3.10.1))(eslint-plugin-simple-import-sort@14.0.0(eslint@10.16.0))(eslint@10.16.0)(prettier@3.10.1)
       eslint-plugin-functype:
-        specifier: 2.203.0
-        version: 2.203.0(eslint@10.16.0)
+        specifier: 2.205.0
+        version: 2.205.0(eslint@10.16.0)
       eslint-plugin-prettier:
         specifier: 5.5.7
         version: 5.5.7(eslint@10.16.0)(prettier@3.10.1)
@@ -248,8 +248,8 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
-  eslint-config-functype@2.203.0:
-    resolution: {integrity: sha512-XEf+m3HiLZTzkTHDVHYq5RYPuGliQFH738uxLMmHYln3wd9jVoWfrL7C2zSfnQH7NCTPC2xVAeL9AWV0f3g6+w==}
+  eslint-config-functype@2.205.0:
+    resolution: {integrity: sha512-kLzDI4uJPqGCCoOCR1Iw9EPGnJ2rpctphOZoJu+WIa9MFornM/amnfOdC2GhwzWxzXRX9/y+Wbz6ivFatgIgFg==}
     engines: {node: '>=20.20.0'}
     hasBin: true
     peerDependencies:
@@ -260,8 +260,8 @@ packages:
       eslint-plugin-simple-import-sort: ^14.0.0
       prettier: ^3.0.0
 
-  eslint-plugin-functype@2.203.0:
-    resolution: {integrity: sha512-IlwfrSpliRNZDP2uNqk6etOXNbFIhSN31xH1l6VaaWHVgpZz3hJdbWzp4OV4t38zDqYI0gaE1Y7ZK67J0ZJIuA==}
+  eslint-plugin-functype@2.205.0:
+    resolution: {integrity: sha512-qa1iHFHSb1ox+mKCB4gPelAQMqSgPv++k0cldyejs02MXzM7FjWsNT3BoYfyxWJSlD1XNOPnI3OjmsVjbYMchg==}
     engines: {node: '>=20.20.0'}
     hasBin: true
     peerDependencies:
@@ -362,8 +362,8 @@ packages:
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
 
-  functype@2.3.0:
-    resolution: {integrity: sha512-8Xhaj1AkZXFWwicMjxugVV+2WTqpw9HT1jr9h0dGk+cm252zEhTXOk5hgWlzrKUKiECpYAUmQVOYgIBmeC1kVw==}
+  functype@2.5.0:
+    resolution: {integrity: sha512-B50xlCykfmju+dObsxwwLgk8XKttTtb7lkVNtaZdKnJG7OiSZUUc2xXyYlGFn7vxdQuVHrGey4hmw4SU0OtDKg==}
     hasBin: true
 
   glob-parent@6.0.2:
@@ -754,7 +754,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-config-functype@2.203.0(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint-plugin-prettier@5.5.7(eslint@10.16.0)(prettier@3.10.1))(eslint-plugin-simple-import-sort@14.0.0(eslint@10.16.0))(eslint@10.16.0)(prettier@3.10.1):
+  eslint-config-functype@2.205.0(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3))(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint-plugin-prettier@5.5.7(eslint@10.16.0)(prettier@3.10.1))(eslint-plugin-simple-import-sort@14.0.0(eslint@10.16.0))(eslint@10.16.0)(prettier@3.10.1):
     dependencies:
       '@eslint/js': 10.0.1(eslint@10.16.0)
       '@typescript-eslint/eslint-plugin': 8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3)
@@ -764,7 +764,7 @@ snapshots:
       eslint-plugin-simple-import-sort: 14.0.0(eslint@10.16.0)
       prettier: 3.10.1
 
-  eslint-plugin-functype@2.203.0(eslint@10.16.0):
+  eslint-plugin-functype@2.205.0(eslint@10.16.0):
     dependencies:
       eslint: 10.16.0
 
@@ -872,7 +872,7 @@ snapshots:
 
   flatted@3.4.4: {}
 
-  functype@2.3.0: {}
+  functype@2.5.0: {}
 
   glob-parent@6.0.2:
     dependencies:
